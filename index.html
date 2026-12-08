@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#071007">
+<link rel="manifest" href="./manifest.json">
+<title>Pixel Snake | Pixel SAM Studio</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:18px 12px;
+ background:radial-gradient(circle at top,#1b3514,#071007 65%);
+ color:#c4ff83;font-family:monospace;text-align:center;
+}
+h1{font-size:29px;letter-spacing:4px;margin:8px 0}
+.brand{font-size:11px;letter-spacing:3px;color:#86bd58;margin-bottom:18px}
+.panel{
+ max-width:430px;margin:auto;padding:16px;
+ border:2px solid #83dd43;border-radius:20px;
+ background:#101d0c;box-shadow:0 0 24px #4d9c2055;
+}
+.stats{display:flex;justify-content:space-between;font-size:16px}
+.stats b{color:white}
+canvas{
+ display:block;width:100%;height:auto;
+ margin-top:15px;background:#b4d87b;
+ border:4px solid #4c752b;border-radius:9px;
+ touch-action:none;
+}
+button,select{
+ border:0;border-radius:10px;padding:12px;
+ font-size:15px;font-weight:bold;
+ background:#8fdb45;color:#102000;
+}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.4}
+select{width:100%;margin:10px 0;background:#d6f2b0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.actions button{width:100%}
+#message{min-height:25px;font-size:14px;color:#d6f5a8}
+.controls{
+ display:grid;grid-template-columns:repeat(3,65px);
+ justify-content:center;gap:7px;margin-top:15px;
+}
+.controls button{font-size:23px;padding:10px}
+.empty{visibility:hidden}
+.small{font-size:11px;color:#8da77b;margin-top:16px}
+
+.joystick-area{
+ display:flex;flex-direction:column;
+ align-items:center;margin-top:18px;
+}
+.joystick{
+ width:150px;height:150px;border-radius:50%;
+ position:relative;touch-action:none;
+ background:radial-gradient(circle,#263d1d,#101d0c);
+ border:3px solid #83dd43;
+ box-shadow:inset 0 0 18px #000,0 0 15px #4d9c2055;
+}
+.joy-center{
+ position:absolute;left:50%;top:50%;
+ width:65px;height:65px;border-radius:50%;
+ transform:translate(-50%,-50%);
+ border:2px dashed #83dd4388;
+}
+.stick{
+ position:absolute;left:50%;top:50%;
+ width:58px;height:58px;border-radius:50%;
+ transform:translate(-50%,-50%);
+ background:linear-gradient(145deg,#baff69,#5b9d28);
+ border:3px solid #d9ffac;
+ box-shadow:0 3px 12px #0009;
+ pointer-events:none;
+}
+.joy-label{
+ font-size:10px;letter-spacing:1px;
+ color:#a2d77a;margin:10px 0 0;
+}
+\n
+.game-wrap{position:relative;width:100%}
+.start-screen{
+ position:absolute;
+ top:19px;left:4px;right:4px;bottom:4px;
+ z-index:5;
+ display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ background:linear-gradient(145deg,#071007f5,#183510f5);
+ border-radius:6px;
+}
+.start-screen.hidden{display:none}
+.start-logo{
+ font-size:65px;
+ filter:drop-shadow(0 0 12px #8fdb45);
+}
+.start-screen h2{
+ color:#baff69;font-size:25px;
+ letter-spacing:3px;margin:10px 0;
+ text-shadow:0 0 15px #8fdb45;
+}
+.studio-name{
+ color:#a2d77a;font-size:11px;
+ letter-spacing:3px;margin:5px;
+}
+.screen-message{
+ color:#d6f5a8;font-size:12px;
+ margin:15px 0;
+}
+.start-screen button{
+ width:75%;padding:15px;
+ font-size:16px;
+ box-shadow:0 0 18px #8fdb4566;
+}
+
+
+#score.score-pop {
+ animation: scorePop .32s ease;
+ display: inline-block;
+}
+@keyframes scorePop {
+ 0% { transform: scale(1); color: inherit; }
+ 50% { transform: scale(1.65); color: #f5c542; }
+ 100% { transform: scale(1); color: inherit; }
+}
+</style>
+</head>
+<body>
+
+<h1>🐍 PIXEL SNAKE</h1>
+<div class="brand">A GAME BY PIXEL SAM STUDIO</div>
+
+<div class="panel">
+ <div class="stats">
+  <span>SCORE: <b id="score">0</b></span>
+  <span>BEST: <b id="best">0</b></span>
+ </div>
+
+ <div class="game-wrap">
+  <canvas id="game" width="360" height="360"></canvas>
+  <div id="startScreen" class="start-screen">
+   <div class="start-logo">🐍</div>
+   <h2>PIXEL SNAKE</h2>
+   <p class="studio-name">PIXEL SAM STUDIO</p>
+   <p id="screenMessage" class="screen-message">CLASSIC ARCADE GAME</p>
+   <button id="screenPlay">▶ PLAY GAME</button>
+  </div>
+ </div>
+
+ <p id="message">তোমার খেলা শুরু করার অপেক্ষায়!</p>
+
+ <select id="difficulty">
+  <option value="170">EASY</option>
+  <option value="120" selected>MEDIUM</option>
+  <option value="80">HARD</option>
+ </select>
+
+ <div class="actions">
+  <button id="start">▶ START GAME</button>
+  <button id="pause">Ⅱ PAUSE</button>
+  <button id="sound">🔊 SOUND ON</button>
+  <button id="restart">↻ RESTART</button>
+ </div>
+
+ <div class="joystick-area">
+  <div id="joystick" class="joystick">
+   <div class="joy-center"></div>
+   <div id="stick" class="stick"></div>
+  </div>
+  <p class="joy-label">MOVE JOYSTICK TO CONTROL</p>
+ </div>
+
+ <div class="small">PIXEL SAM STUDIO • MOBILE GAME</div>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const size=18,total=20;
+
+const scoreEl=document.getElementById("score");
+const bestEl=document.getElementById("best");
+const message=document.getElementById("message");
+const startBtn=document.getElementById("start");
+const pauseBtn=document.getElementById("pause");
+const soundBtn=document.getElementById("sound");
+const difficulty=document.getElementById("difficulty");
+const startScreen=document.getElementById("startScreen");
+const screenPlay=document.getElementById("screenPlay");
+const screenMessage=document.getElementById("screenMessage");
+
+let snake,food,dir,nextDir,score,best=0;
+let timer=null,state="ready",soundOn=true,audio=null;
+let newHighScore=false;
+
+try{
+ best=Number(localStorage.getItem("pixelSnakeBest")||0);
+}catch(e){best=0}
+bestEl.textContent=best;
+
+function beep(freq=500,duration=.08){
+ if(!soundOn)return;
+ try{
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==="suspended")audio.resume();
+  const osc=audio.createOscillator();
+  const gain=audio.createGain();
+  osc.frequency.value=freq;
+  gain.gain.setValueAtTime(.07,audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+  osc.connect(gain);gain.connect(audio.destination);
+  osc.start();osc.stop(audio.currentTime+duration);
+ }catch(e){}
+}
+
+function reset(){
+ snake=[
+  {x:10,y:10},
+  {x:9,y:10},
+  {x:8,y:10}
+ ];
+ dir="right";nextDir="right";score=0;newHighScore=false;
+ scoreEl.textContent=0;
+ placeFood();draw();
+}
+
+function placeFood(){
+ do{
+  food={
+   x:Math.floor(Math.random()*total),
+   y:Math.floor(Math.random()*total)
+  };
+ }while(snake.some(s=>s.x===food.x&&s.y===food.y));
+}
+
+function turn(d){
+ const opposite={
+  up:"down",down:"up",left:"right",right:"left"
+ };
+ if(d!==opposite[dir]&&d!==opposite[nextDir]){
+  nextDir=d;
+ }
+}
+
+function draw(){
+ ctx.fillStyle="#b4d87b";
+ ctx.fillRect(0,0,360,360);
+
+ ctx.strokeStyle="#9dbb68";
+ ctx.lineWidth=.6;
+ for(let i=0;i<=360;i+=size){
+  ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,360);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(360,i);ctx.stroke();
+ }
+
+ const pulse=7+Math.sin(Date.now()/180)*1.2;
+ ctx.fillStyle="#e52c24";
+ ctx.shadowColor="#ff4b3e";
+ ctx.shadowBlur=8;
+ ctx.beginPath();
+ ctx.arc(food.x*size+9,food.y*size+9,pulse,0,Math.PI*2);
+ ctx.fill();
+ ctx.shadowBlur=0;
+
+ snake.forEach((s,i)=>{
+  ctx.fillStyle=i===0?"#173b12":"#285c1c";
+  ctx.fillRect(s.x*size+1,s.y*size+1,16,16);
+  if(i===0){
+   ctx.fillStyle="#d7f5a0";
+   ctx.fillRect(s.x*size+5,s.y*size+5,3,3);
+   ctx.fillRect(s.x*size+11,s.y*size+5,3,3);
+  }
+ });
+
+ if(state==="ready"||state==="over"){
+  ctx.fillStyle="#071007aa";
+  ctx.fillRect(0,145,360,70);
+  ctx.fillStyle="#ffffff";
+  ctx.font="bold 23px monospace";
+  ctx.textAlign="center";
+  ctx.fillText(state==="ready"?"PIXEL SNAKE":"GAME OVER",180,188);
+ }
+}
+
+function update(){
+ if(state!=="running")return;
+
+ dir=nextDir;
+ const head={...snake[0]};
+
+ if(dir==="up")head.y--;
+ if(dir==="down")head.y++;
+ if(dir==="left")head.x--;
+ if(dir==="right")head.x++;
+
+ const eating=head.x===food.x&&head.y===food.y;
+
+ const body=eating?snake:snake.slice(0,-1);
+ const collision=body.some(s=>s.x===head.x&&s.y===head.y);
+
+ if(head.x<0||head.x>=total||head.y<0||
+    head.y>=total||collision){
+  endGame();return;
+ }
+
+ snake.unshift(head);
+
+ if(eating){
+  score+=10;
+  scoreEl.textContent=score;
+  scoreEl.classList.remove("score-pop");
+  void scoreEl.offsetWidth;
+  scoreEl.classList.add("score-pop");
+  beep(750,.12);
+
+  if(score>best){
+   best=score;
+   newHighScore=true;
+   bestEl.textContent=best;
+   try{localStorage.setItem("pixelSnakeBest",best)}catch(e){}
+  }
+  placeFood();
+ }else{
+  snake.pop();
+ }
+ draw();
+}
+
+function startGame(){
+ startScreen.classList.add("hidden");
+ clearInterval(timer);
+ reset();
+ state="running";
+ message.textContent="GOOD LUCK! খাবার সংগ্রহ করো!";
+ startBtn.textContent="▶ NEW GAME";
+ pauseBtn.textContent="Ⅱ PAUSE";
+ timer=setInterval(update,Number(difficulty.value));
+ beep(600,.1);
+}
+
+function endGame(){
+ startScreen.classList.remove("hidden");
+ screenMessage.textContent=(newHighScore?"🏆 NEW HIGH SCORE!":"GAME OVER")+" • SCORE: "+score;
+ screenPlay.textContent="↻ PLAY AGAIN";
+ state="over";
+ clearInterval(timer);
+ timer=null;
+ message.textContent="GAME OVER! তোমার স্কোর: "+score;
+ startBtn.textContent="▶ PLAY AGAIN";
+ pauseBtn.textContent="Ⅱ PAUSE";
+ beep(180,.3);
+ draw();
+}
+
+function togglePause(){
+ if(state==="running"){
+  state="paused";
+  clearInterval(timer);
+  timer=null;
+  pauseBtn.textContent="▶ RESUME";
+  message.textContent="GAME PAUSED";
+ }else if(state==="paused"){
+  state="running";
+  timer=setInterval(update,Number(difficulty.value));
+  pauseBtn.textContent="Ⅱ PAUSE";
+  message.textContent="GAME RESUMED!";
+ }
+}
+
+startBtn.addEventListener("click",startGame);
+screenPlay.addEventListener("click",startGame);
+document.getElementById("restart").addEventListener("click",startGame);
+pauseBtn.addEventListener("click",togglePause);
+
+soundBtn.addEventListener("click",()=>{
+ soundOn=!soundOn;
+ soundBtn.textContent=soundOn?"🔊 SOUND ON":"🔇 SOUND OFF";
+ if(soundOn)beep();
+});
+
+difficulty.addEventListener("change",()=>{
+ if(state==="running"){
+  clearInterval(timer);
+  timer=setInterval(update,Number(difficulty.value));
+ }
+});
+
+const joystick = document.getElementById("joystick");
+const stick = document.getElementById("stick");
+let joyActive = false;
+
+function moveJoystick(e){
+ const rect = joystick.getBoundingClientRect();
+ const cx = rect.left + rect.width / 2;
+ const cy = rect.top + rect.height / 2;
+ let dx = e.clientX - cx;
+ let dy = e.clientY - cy;
+
+ const max = rect.width * 0.29;
+ const distance = Math.hypot(dx, dy);
+
+ if(distance > max){
+  dx = dx / distance * max;
+  dy = dy / distance * max;
+ }
+
+ stick.style.transform =
+  `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+
+ if(Math.hypot(dx,dy) > 12){
+  if(Math.abs(dx) > Math.abs(dy)){
+   turn(dx > 0 ? "right" : "left");
+  }else{
+   turn(dy > 0 ? "down" : "up");
+  }
+ }
+}
+
+function resetJoystick(){
+ joyActive = false;
+ stick.style.transform = "translate(-50%,-50%)";
+}
+
+joystick.addEventListener("pointerdown",e=>{
+ joyActive = true;
+ joystick.setPointerCapture(e.pointerId);
+ moveJoystick(e);
+});
+
+joystick.addEventListener("pointermove",e=>{
+ if(joyActive) moveJoystick(e);
+});
+
+joystick.addEventListener("pointerup",resetJoystick);
+joystick.addEventListener("pointercancel",resetJoystick);
+
+document.addEventListener("keydown",e=>{
+ const keys={
+  ArrowUp:"up",ArrowDown:"down",
+  ArrowLeft:"left",ArrowRight:"right"
+ };
+ if(keys[e.key]){
+  e.preventDefault();turn(keys[e.key]);
+ }
+ if(e.key===" "){
+  e.preventDefault();togglePause();
+ }
+});
+
+let startX=0,startY=0;
+canvas.addEventListener("touchstart",e=>{
+ startX=e.touches[0].clientX;
+ startY=e.touches[0].clientY;
+},{passive:true});
+
+canvas.addEventListener("touchend",e=>{
+ const dx=e.changedTouches[0].clientX-startX;
+ const dy=e.changedTouches[0].clientY-startY;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;
+ turn(Math.abs(dx)>Math.abs(dy)?
+  (dx>0?"right":"left"):
+  (dy>0?"down":"up"));
+},{passive:true});
+
+reset();
+startScreen.classList.remove("hidden");
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("Pixel Snake offline mode ready"))
+      .catch(error => console.log("PWA registration error:", error));
+  });
+}
+</script>
+
+</body>
+</html>
